@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Science Lessons</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    padding: 20px;
+    background: #f0f8ff;
+  }
+  header {
+    background-color: #4caf50;
+    color: white;
+    padding: 20px;
+  }
+  button {
+    background-color: #ff9800;
+    color: white;
+    border: none;
+    padding: 15px 30px;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 5px;
+    margin-bottom: 20px;
+  }
+  button:hover {
+    background-color: #e68900;
+  }
+  ul {
+    list-style-type: none;
+    padding: 0;
+  }
+  li {
+    margin: 15px 0;
+    font-size: 18px;
+  }
+  a {
+    color: #007bff;
+    text-decoration: none;
+    pointer-events: none; /* Locked by default */
+  }
+  a.unlocked {
+    pointer-events: auto; /* Unlock after payment */
+  }
+  .lock {
+    margin-left: 10px;
+    color: red;
+    font-weight: bold;
+  }
+  .unlocked .lock {
+    display: none; /* Hide padlock when unlocked */
+  }
+</style>
+<script src="https://js.stripe.com/v3/"></script>
+</head>
+<body>
+<header>
+  <h1>Science Lessons</h1>
+</header>
+
+<main>
+  <p>Pay £1 to unlock all science lessons!</p>
+  <button id="checkout-button">Pay £1</button>
+
+  <ul id="lessons">
+    <li><a href="https://www.youtube.com/watch?v=libKVRa01L8" target="_blank">Lesson 1: The Solar System<span class="lock">🔒</span></a></li>
+    <li><a href="https://www.youtube.com/watch?v=na2dFQY4yNQ" target="_blank">Lesson 2: Water Cycle<span class="lock">🔒</span></a></li>
+    <li><a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank">Lesson 3: Example Lesson<span class="lock">🔒</span></a></li>
+  </ul>
+</main>
+
+<script>
+  const stripe = Stripe("YOUR_PUBLISHABLE_STRIPE_KEY"); // Replace with your Stripe key
+  const backendUrl = "https://YOUR_BACKEND_URL"; // Replace with deployed backend URL
+
+  document.getElementById("checkout-button").addEventListener("click", async () => {
+    try {
+      const response = await fetch(`${backendUrl}/create-checkout-session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }
+      });
+      const session = await response.json();
+      const result = await stripe.redirectToCheckout({ sessionId: session.id });
+      if (result.error) alert(result.error.message);
+    } catch (error) {
+      console.error(error);
+      alert("Payment failed. Try again.");
+    }
+  });
+
+  // Verify payment after redirect
+  const urlParams = new URLSearchParams(window.location.search);
+  const sessionId = urlParams.get("session_id");
+  if (sessionId) {
+    fetch(`${backendUrl}/verify-payment?session_id=${sessionId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          const links = document.querySelectorAll("#lessons a");
+          links.forEach(link => link.classList.add("unlocked"));
+          document.getElementById("checkout-button").style.display = "none";
+          alert("Payment verified! Lessons are now unlocked.");
+        } else {
+          alert("Payment not verified. Please try again.");
+        }
+      });
+  }
+</script>
+</body>
+</html>
